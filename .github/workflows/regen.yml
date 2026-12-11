@@ -28,9 +28,10 @@ jobs:
         run: ORMOLU_REGENERATE_EXAMPLES=1 stack test --fast || true
       - name: Diff
         run: |
-          git diff > regen.patch
-          git diff --stat
-          git diff
+          git add -A
+          git diff --cached --binary > regen.patch
+          git diff --cached --stat
+          git diff --cached
       - uses: actions/upload-artifact@v7
         with:
           name: regen-patch
