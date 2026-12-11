@@ -1,0 +1,39 @@
+name: Regenerate outputs
+on:
+  push:
+    branches:
+      - 'regen/**'
+
+defaults:
+  run:
+    shell: bash -eu -o pipefail {0}
+
+jobs:
+  regen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: haskell-actions/setup@v2.12.0
+        with:
+          enable-stack: true
+      - uses: actions/cache@v6
+        with:
+          path: ~/.stack
+          key: ${{ runner.os }}-regen-${{ hashFiles('stack.yaml', 'fourmolu.cabal') }}
+      - name: Generate config files
+        run: config/generate.sh
+      - name: Build
+        run: stack build --fast --test --no-run-tests
+      - name: Regenerate examples
+        run: ORMOLU_REGENERATE_EXAMPLES=1 stack test --fast || true
+      - name: Diff
+        run: |
+          git diff > regen.patch
+          git diff --stat
+          git diff
+      - uses: actions/upload-artifact@v7
+        with:
+          name: regen-patch
+          path: regen.patch
+      - name: Test after regeneration
+        run: stack test --fast
